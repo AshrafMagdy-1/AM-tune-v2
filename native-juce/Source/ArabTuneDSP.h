@@ -33,6 +33,7 @@ public:
 
     void prepare(double sr) {
         sampleRate = sr > 0.0 ? sr : 48000.0;
+        detSampleRate = sampleRate * 0.5; // 2x decimated YIN for ~4x lower CPU
         winBuf.assign(MAX_W_BUF, 0.0f);
         cmndf.assign(2048, 1.0f);
         setInputType(inputType);
@@ -41,26 +42,28 @@ public:
     void setInputType(int typeIdx) {
         inputType = typeIdx;
         const auto p = getInputPreset(typeIdx);
-        tauMin = std::max(2, static_cast<int>(std::floor(sampleRate / p.fMax)));
-        tauMax = std::min(1800, static_cast<int>(std::ceil(sampleRate / p.fMin)));
-        wInt = std::min(p.wInt, MAX_W_BUF - tauMax - 1);
+        tauMin = std::max(2, static_cast<int>(std::floor(detSampleRate / p.fMax)));
+        tauMax = std::min(900, static_cast<int>(std::ceil(detSampleRate / p.fMin)));
+        wInt = std::min(p.wInt / 2, MAX_W_BUF - tauMax - 1);
         wBuf = wInt + tauMax;
     }
 
-    int getTauMax() const { return tauMax; }
+    int getTauMax() const { return tauMax * 2; }
 
     bool detect(const std::vector<float>& ring, int writePtr, double& outFreqHz) {
-        const int startIdx = (writePtr - wBuf + RING_SIZE) & RING_MASK;
+        const int startIdx = (writePtr - wBuf * 2 + RING_SIZE) & RING_MASK;
         double sumSq = 0.0;
         for (int i = 0; i < wBuf; ++i) {
-            const float s = ring[(startIdx + i) & RING_MASK];
+            const int idx0 = (startIdx + i * 2) & RING_MASK;
+            const int idx1 = (idx0 + 1) & RING_MASK;
+            const float s = 0.5f * (ring[idx0] + ring[idx1]);
             winBuf[i] = s;
             if (i < wInt) sumSq += static_cast<double>(s) * s;
         }
 
         const double rms = std::sqrt(sumSq / std::max(1, wInt));
         const double dbfs = 20.0 * std::log10(rms + 1e-12);
-        if (dbfs < -55.0) {
+        if (dbfs < -52.0) {
             isVoiced = false;
             return false;
         }
@@ -94,9 +97,9 @@ public:
 
         const float conf = std::max(0.0f, std::min(1.0f, 1.0f - cmndf[tauStar]));
         if (isVoiced) {
-            if (conf < 0.45f) { isVoiced = false; return false; }
+            if (conf < 0.50f) { isVoiced = false; return false; }
         } else {
-            if (conf <= 0.65f) return false;
+            if (conf <= 0.72f) return false;
             isVoiced = true;
         }
 
@@ -112,12 +115,13 @@ public:
             }
         }
 
-        outFreqHz = sampleRate / tauHat;
+        outFreqHz = detSampleRate / tauHat;
         return true;
     }
 
 private:
     double sampleRate = 48000.0;
+    double detSampleRate = 24000.0;
     int inputType = 1;
     int tauMin = 60, tauMax = 506, wInt = 1536, wBuf = 2042;
     bool isVoiced = false;
@@ -128,7 +132,7 @@ class ArabTuneDSP {
 public:
     static constexpr int RING_SIZE = YinDetector::RING_SIZE;
     static constexpr int RING_MASK = YinDetector::RING_MASK;
-    static constexpr int MAX_GRAINS = 12;
+    static constexpr int MAX_GRAINS = 24;
 
     struct Grain {
         bool active = false;
@@ -211,14 +215,14 @@ public:
 
     void process(const float* in, float* out, int numSamples, const Params& p) {
         detector.setInputType(p.inputType);
-        const int hopSize = p.lowLatency ? 128 : 256;
+        const int hopSize = p.lowLatency ? 256 : 512;
         const int safeDelay = p.lowLatency
             ? static_cast<int>(std::ceil(1.25 * detector.getTauMax())) + 32
             : static_cast<int>(std::ceil(2.0 * detector.getTauMax())) + 64;
 
         const double dt = 1.0 / sampleRate;
         const double alphaRetune = (p.retuneMs <= 0.1f) ? 1.0 : 1.0 - std::exp(-dt / (p.retuneMs / 1000.0));
-        const double alphaFade = 1.0 - std::exp(-dt / 0.012);
+        const double alphaFade = 1.0 - std::exp(-dt / 0.008);
         const double lfoInc = (2.0 * 3.14159265358979323846 * 5.5) / sampleRate;
         const double beta = std::max(0.5, std::min(1.5, p.throatPct / 100.0));
 
@@ -231,10 +235,17 @@ public:
 
             if (++hopCounter >= hopSize) {
                 hopCounter = 0;
-                double freqHz = 0.0;
-                voiced = detector.detect(inRing, writePtr, freqHz);
+                double rawFreqHz = 0.0;
+                voiced = detector.detect(inRing, writePtr, rawFreqHz);
                 telemetry.isVoiced.store(voiced, std::memory_order_relaxed);
-                if (voiced && freqHz > 0.0) {
+                if (voiced && rawFreqHz > 0.0) {
+                    // 3-frame median filter to eliminate single-frame octave glitches
+                    freqHist[freqHistIdx] = rawFreqHz;
+                    freqHistIdx = (freqHistIdx + 1) % 3;
+                    double a = freqHist[0], b = freqHist[1], c = freqHist[2];
+                    double freqHz = std::max(std::min(a, b), std::min(std::max(a, b), c));
+                    if (freqHz <= 0.0) freqHz = rawFreqHz;
+
                     currentT0 = sampleRate / freqHz;
                     const double inCents = freqToCents(freqHz, p.tuningHz);
                     const auto snap = findNearestScaleTarget(inCents, p.rootIndex, p.halfFlat, cellStates, centOffsets);
@@ -339,7 +350,7 @@ private:
                 }
                 g.active = true;
                 g.pos = 0;
-                g.length = std::max(64, std::min(4096, static_cast<int>(std::round(2.0 * t0))));
+                g.length = std::max(64, std::min(4096, static_cast<int>(std::round(2.4 * t0))));
                 g.centerRead = peak;
                 g.rho = rho;
                 return;
@@ -357,6 +368,8 @@ private:
     bool voiced = false;
     double currentT0 = 218.0, rTarget = 1.0, rSmooth = 1.0;
     double voicedGain = 0.0, wetGain = 0.0, lfoPhase = 0.0, synPhase = 0.0;
+    std::array<double, 3> freqHist{};
+    int freqHistIdx = 0;
     Telemetry telemetry;
 };
 
