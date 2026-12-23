@@ -1,0 +1,10 @@
+{
+  "name": "arab-tune-clone",
+  "version": "1.7.0",
+  "description": "Arab-Tune v1.7 - Arabic Maqam Microtonal Auto-Tune (24-TET + Quarter-Tone + Formant + Throat)",
+  "type": "module",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test tests/dsp.test.js"
+  }
+}

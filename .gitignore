@@ -1,0 +1,5 @@
+node_modules/
+build/
+native-juce/JUCE/
+native-juce/ARA_SDK/
+*.zip

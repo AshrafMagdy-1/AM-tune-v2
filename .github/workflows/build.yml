@@ -1,0 +1,32 @@
+name: Build Arab-Tune (Windows EXE & VST3)
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Clone JUCE 8
+        run: git clone --depth 1 --branch 8.0.4 https://github.com/juce-framework/JUCE.git native-juce/JUCE
+
+      - name: Configure CMake
+        run: |
+          cmake -S native-juce -B build -G "Visual Studio 17 2022" -A x64 `
+            -DJUCE_DIR="${{ github.workspace }}/native-juce/JUCE"
+
+      - name: Build Release (EXE + VST3)
+        run: cmake --build build --config Release --parallel
+
+      - name: Upload Arab-Tune Artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: Arab-Tune-Windows-v1.7
+          path: |
+            build/ArabTune_artefacts/Release/Standalone/Arab-Tune.exe
+            build/ArabTune_artefacts/Release/VST3/Arab-Tune.vst3

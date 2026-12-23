@@ -1,0 +1,254 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Arab-Tune v1.7 — مُصحِّح المقامات العربية</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Audio I/O & Transport Bar -->
+    <header class="io-bar" dir="rtl">
+      <div class="io-brand">
+        <span class="brand-dot"></span>
+        <strong>Arab-Tune</strong>
+        <span class="brand-ver">v1.7 · MohammedAudio</span>
+      </div>
+      <div class="io-controls">
+        <button id="btnMic" class="io-btn" title="تشغيل مدخل الميكروفون">🎙️ المايك</button>
+        <label class="io-toggle" title="تفعيل سماع الصوت المُصحَّح مباشرة (استخدم سماعات رأس)">
+          <input type="checkbox" id="chkMonitor" />
+          <span>مراقبة</span>
+        </label>
+        <span class="io-sep"></span>
+        <label class="io-btn file-label" title="تحميل ملف صوتي (WAV/MP3/OGG)">
+          📂 ملف صوتي
+          <input type="file" id="fileInput" accept="audio/*" hidden />
+        </label>
+        <button id="btnPlayFile" class="io-btn" disabled>▶ تشغيل</button>
+        <button id="btnExportWav" class="io-btn accent" disabled title="معالجة وتصدير الملف الصوتي بصيغة WAV">⬇ تصدير WAV</button>
+        <span class="io-sep"></span>
+        <button id="btnTestSynth" class="io-btn" title="نغمة تجريبية متغيرة الطبقة لاختبار المقام فورًا">🎵 نغمة اختبار</button>
+        <button id="btnBypassGlobal" class="io-btn bypass-btn">Bypass</button>
+      </div>
+    </header>
+
+    <!-- Exact Arab-Tune Plugin Frame -->
+    <main class="plugin-frame" dir="ltr">
+      <!-- 1. Pitch Arc Display -->
+      <section class="disp" aria-label="شاشة النغمة">
+        <svg class="arc-svg" viewBox="0 0 700 120" preserveAspectRatio="none">
+          <path d="M40 34 Q350 86 660 34" fill="none" stroke="#2f608f" stroke-width="1.6" />
+          <line x1="350" y1="54" x2="350" y2="72" stroke="#3c7ab5" stroke-width="1.5" />
+          <g fill="#5b738c" font-size="11" text-anchor="middle" font-family="Segoe UI, sans-serif">
+            <text x="40" y="58">-100</text>
+            <text x="195" y="80">-50</text>
+            <text x="350" y="88">0</text>
+            <text x="505" y="80">+50</text>
+            <text x="660" y="58">+100</text>
+          </g>
+        </svg>
+
+        <div id="pitchIndicator" class="ind"></div>
+
+        <div class="disp-readout">
+          <div class="note-box">
+            <span class="readout-lbl">INPUT</span>
+            <span id="lblInputNote" class="readout-val">--</span>
+          </div>
+          <div class="cents-box">
+            <span id="lblDeltaCents" class="cents-val">0 c</span>
+            <span id="lblFreqHz" class="freq-val">-- Hz</span>
+          </div>
+          <div class="note-box">
+            <span class="readout-lbl">TARGET</span>
+            <span id="lblTargetNote" class="readout-val target">--</span>
+          </div>
+        </div>
+
+        <div class="meters">
+          <div class="meter-row"><span>IN</span><div class="meter-track"><div id="meterIn" class="meter-fill"></div></div></div>
+          <div class="meter-row"><span>OUT</span><div class="meter-track"><div id="meterOut" class="meter-fill out"></div></div></div>
+        </div>
+      </section>
+
+      <!-- 2-7. Main Control Strip -->
+      <section class="strip">
+        <!-- 2. Correction -->
+        <div class="sec">
+          <span class="sec-title">Correction</span>
+          <div class="knob-wrap" data-param="correctionPct" data-min="0" data-max="100" data-default="80" data-step="1" data-unit="%">
+            <svg class="knob-svg" viewBox="0 0 46 46">
+              <circle cx="23" cy="23" r="18" fill="#0a0b0d" />
+              <circle cx="23" cy="23" r="14.5" fill="#3a3c42" />
+              <path class="knob-arc" fill="none" stroke="#e6b84a" stroke-width="2.6" stroke-linecap="round" />
+              <line class="knob-ptr" x1="23" y1="23" x2="23" y2="9" stroke="#8bd0e0" stroke-width="2.2" stroke-linecap="round" />
+            </svg>
+          </div>
+          <span id="valCorrection" class="sec-val">80%</span>
+        </div>
+
+        <!-- 3. Vibrato -->
+        <div class="sec">
+          <span class="sec-title">Vibrato</span>
+          <div class="knob-wrap" data-param="vibratoPct" data-min="0" data-max="100" data-default="0" data-step="1" data-unit="%">
+            <svg class="knob-svg" viewBox="0 0 46 46">
+              <circle cx="23" cy="23" r="18" fill="#0a0b0d" />
+              <circle cx="23" cy="23" r="14.5" fill="#3a3c42" />
+              <path class="knob-arc" fill="none" stroke="#e6b84a" stroke-width="2.6" stroke-linecap="round" />
+              <line class="knob-ptr" x1="23" y1="23" x2="23" y2="9" stroke="#8bd0e0" stroke-width="2.2" stroke-linecap="round" />
+            </svg>
+          </div>
+          <span id="valVibrato" class="sec-val">0%</span>
+        </div>
+
+        <!-- 4. Retune -->
+        <div class="sec">
+          <span class="sec-title">Retune</span>
+          <div class="knob-wrap" data-param="retuneMs" data-min="0" data-max="200" data-default="12" data-step="1" data-unit=" ms">
+            <svg class="knob-svg" viewBox="0 0 46 46">
+              <circle cx="23" cy="23" r="18" fill="#0a0b0d" />
+              <circle cx="23" cy="23" r="14.5" fill="#3a3c42" />
+              <path class="knob-arc" fill="none" stroke="#e6b84a" stroke-width="2.6" stroke-linecap="round" />
+              <line class="knob-ptr" x1="23" y1="23" x2="23" y2="9" stroke="#8bd0e0" stroke-width="2.2" stroke-linecap="round" />
+            </svg>
+          </div>
+          <span id="valRetune" class="sec-val">12 ms</span>
+        </div>
+
+        <!-- 5 & 6. Root Note + ½♭ + Tuning -->
+        <div class="sec field-sec">
+          <div class="field">
+            <span class="sec-title">Root Note</span>
+            <div class="row2">
+              <select id="selRoot" class="dd" aria-label="Root Note"></select>
+              <button id="btnHalfFlat" class="hf active" title="إنزال القرار ربع تون (½♭)">½♭</button>
+            </div>
+            <span class="sec-title" style="margin-top:2px;">Tuning</span>
+            <div class="tuning-row">
+              <input id="inpTuning" type="number" class="dd tuning-inp" min="415" max="465" step="0.5" value="440" />
+              <span class="hz-lbl">Hz</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- 7. Scale & Mini Keyboard -->
+        <div class="sec scale-sec">
+          <div class="scale-header">
+            <span class="sec-title">Scale</span>
+            <div class="maqam-actions" dir="rtl">
+              <button id="btnSaveMyMaqam" class="mini-act" title="حفظ السلّم الحالي في مقاماتي">حفظ في مقاماتي</button>
+              <button id="btnSaveBuiltinMod" class="mini-act" title="حفظ التعديل على المقام الأساسي">حفظ التعديل</button>
+              <button id="btnRestoreBuiltin" class="mini-act" title="استرجاع المقام الأصلي" hidden>استرجاع الأصل</button>
+              <button id="btnDeleteMyMaqam" class="mini-act danger" title="حذف من مقاماتي" hidden>حذف</button>
+            </div>
+          </div>
+          <div id="miniKeyboard" class="kb" aria-label="كيبورد المقام"></div>
+          <select id="selScale" class="dd scale-dd" dir="rtl" aria-label="Scale"></select>
+        </div>
+      </section>
+
+      <!-- v1.5 & v1.6 Strip -->
+      <section class="strip sub-strip">
+        <div class="sec field-sec wide-field">
+          <span class="sec-title">Input Type</span>
+          <select id="selInputType" class="dd">
+            <option value="Soprano">Soprano</option>
+            <option value="Alto-Tenor" selected>Alto-Tenor</option>
+            <option value="Low Male">Low Male</option>
+            <option value="Instrument">Instrument</option>
+            <option value="Bass Instrument">Bass Instrument</option>
+          </select>
+        </div>
+
+        <div class="sec">
+          <span class="sec-title">Flex Tune</span>
+          <div class="knob-wrap sm" data-param="flexTunePct" data-min="0" data-max="100" data-default="0" data-step="1" data-unit="%">
+            <svg class="knob-svg" viewBox="0 0 46 46">
+              <circle cx="23" cy="23" r="18" fill="#0a0b0d" />
+              <circle cx="23" cy="23" r="14.5" fill="#3a3c42" />
+              <path class="knob-arc" fill="none" stroke="#e6b84a" stroke-width="2.6" stroke-linecap="round" />
+              <line class="knob-ptr" x1="23" y1="23" x2="23" y2="9" stroke="#8bd0e0" stroke-width="2.2" stroke-linecap="round" />
+            </svg>
+          </div>
+          <span id="valFlexTune" class="sec-val">0%</span>
+        </div>
+
+        <div class="sec">
+          <span class="sec-title">Transpose</span>
+          <div class="knob-wrap sm" data-param="transposeSt" data-min="-12" data-max="12" data-default="0" data-step="1" data-unit=" st">
+            <svg class="knob-svg" viewBox="0 0 46 46">
+              <circle cx="23" cy="23" r="18" fill="#0a0b0d" />
+              <circle cx="23" cy="23" r="14.5" fill="#3a3c42" />
+              <path class="knob-arc" fill="none" stroke="#e6b84a" stroke-width="2.6" stroke-linecap="round" />
+              <line class="knob-ptr" x1="23" y1="23" x2="23" y2="9" stroke="#8bd0e0" stroke-width="2.2" stroke-linecap="round" />
+            </svg>
+          </div>
+          <span id="valTranspose" class="sec-val">0 st</span>
+        </div>
+
+        <div class="sec formant-sec">
+          <span class="sec-title">Formant</span>
+          <button id="btnFormant" class="toggle-pill" aria-pressed="false">OFF</button>
+          <span id="lblFormantLat" class="lat-hint" hidden>+9 ms</span>
+        </div>
+
+        <div class="sec" id="throatSec">
+          <span class="sec-title">Throat</span>
+          <div class="knob-wrap sm disabled" data-param="throatPct" data-min="50" data-max="150" data-default="100" data-step="1" data-unit="%">
+            <svg class="knob-svg" viewBox="0 0 46 46">
+              <circle cx="23" cy="23" r="18" fill="#0a0b0d" />
+              <circle cx="23" cy="23" r="14.5" fill="#3a3c42" />
+              <path class="knob-arc" fill="none" stroke="#e6b84a" stroke-width="2.6" stroke-linecap="round" />
+              <line class="knob-ptr" x1="23" y1="23" x2="23" y2="9" stroke="#8bd0e0" stroke-width="2.2" stroke-linecap="round" />
+            </svg>
+          </div>
+          <span id="valThroat" class="sec-val">100%</span>
+        </div>
+
+        <div class="sec formant-sec">
+          <span class="sec-title">Low Latency</span>
+          <button id="btnLowLatency" class="toggle-pill ll-pill" aria-pressed="false" title="تقليل التأخير الزمني للغناء المباشر">OFF</button>
+          <span id="lblLatencyMode" class="lat-hint ll-hint">Normal</span>
+        </div>
+      </section>
+
+      <!-- 8. 24-Cell Quarter-Tone Cents Grid -->
+      <section class="cents" aria-label="شبكة السنتات (٢٤ خانة، أرباع التون)">
+        <div class="crow header-row" id="gridHeaderRow">
+          <span class="clab">Cents</span>
+        </div>
+        <div class="crow" id="bypassRow">
+          <span class="clab">Bypass</span>
+        </div>
+        <div class="crow" id="scaleRow">
+          <span class="clab">Scale</span>
+        </div>
+        <div class="grid-hint" dir="rtl">
+          انقر بالزر الأيسر لتفعيل/إلغاء الخانة · انقر بالزر الأيمن على خانة في صف <span class="hint-blue">Scale</span> لضبط ثمن التون (‎-49 إلى ‎+49 سنت)
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Right-Click Degree Fine-Tune Popover (v1.7) -->
+  <div id="fineTunePopover" class="popover" dir="rtl" hidden>
+    <div class="pop-head">
+      <strong id="popTitle">ضبط الدرجة</strong>
+      <button id="popClose" class="pop-close">✕</button>
+    </div>
+    <div class="pop-body">
+      <input id="popSlider" type="range" min="-49" max="49" step="1" value="0" />
+      <div class="pop-row">
+        <button class="pop-btn" data-delta="-25">-25 (ثمن)</button>
+        <input id="popNumber" type="number" min="-49" max="49" step="1" value="0" />
+        <button class="pop-btn" data-delta="25">+25 (ثمن)</button>
+        <button id="popReset" class="pop-btn reset">0</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>
