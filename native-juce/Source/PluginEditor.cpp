@@ -532,7 +532,7 @@ void ArabTuneAudioProcessorEditor::paint(juce::Graphics& g) {
     g.drawText("Arab-Tune", ioBar.getRight() - 120, ioBar.getY(), 90, ioBar.getHeight(), juce::Justification::centredRight);
     g.setColour(kTextMuted);
     g.setFont(juce::Font(juce::FontOptions(12.0f)));
-    g.drawText("v1.7  -  MohammedAudio", ioBar.getRight() - 280, ioBar.getY(), 155, ioBar.getHeight(), juce::Justification::centredRight);
+    g.drawText("AM Tuno Plugin Version 2.1", ioBar.getRight() - 340, ioBar.getY(), 215, ioBar.getHeight(), juce::Justification::centredRight);
 
     // Main plugin frame
     auto frame = getLocalBounds().reduced(12, 8).withTrimmedTop(50);
