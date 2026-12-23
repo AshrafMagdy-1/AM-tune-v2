@@ -43,8 +43,8 @@ public:
         inputType = typeIdx;
         const auto p = getInputPreset(typeIdx);
         tauMin = std::max(2, static_cast<int>(std::floor(detSampleRate / p.fMax)));
-        tauMax = std::min(900, static_cast<int>(std::ceil(detSampleRate / p.fMin)));
-        wInt = std::min(p.wInt / 2, MAX_W_BUF - tauMax - 1);
+        tauMax = std::min(450, static_cast<int>(std::ceil(detSampleRate / p.fMin)));
+        wInt = std::min(512, std::min(p.wInt / 2, MAX_W_BUF - tauMax - 1));
         wBuf = wInt + tauMax;
     }
 
@@ -69,15 +69,15 @@ public:
         }
 
         cmndf[0] = 1.0f;
-        double runningSum = 0.0;
+        float runningSum = 0.0f;
         for (int tau = 1; tau <= tauMax; ++tau) {
-            double diff = 0.0;
+            float diff = 0.0f;
             for (int j = 0; j < wInt; ++j) {
-                const double d = static_cast<double>(winBuf[j]) - winBuf[j + tau];
+                const float d = winBuf[j] - winBuf[j + tau];
                 diff += d * d;
             }
             runningSum += diff;
-            cmndf[tau] = (runningSum < 1e-12) ? 1.0f : static_cast<float>((diff * tau) / runningSum);
+            cmndf[tau] = (runningSum < 1e-9f) ? 1.0f : ((diff * static_cast<float>(tau)) / runningSum);
         }
 
         int tauStar = -1;
@@ -217,8 +217,8 @@ public:
         detector.setInputType(p.inputType);
         const int hopSize = p.lowLatency ? 256 : 512;
         const int safeDelay = p.lowLatency
-            ? static_cast<int>(std::ceil(1.25 * detector.getTauMax())) + 32
-            : static_cast<int>(std::ceil(2.0 * detector.getTauMax())) + 64;
+            ? static_cast<int>(std::ceil(2.6 * detector.getTauMax())) + 64
+            : static_cast<int>(std::ceil(3.2 * detector.getTauMax())) + 128;
 
         const double dt = 1.0 / sampleRate;
         const double alphaRetune = (p.retuneMs <= 0.1f) ? 1.0 : 1.0 - std::exp(-dt / (p.retuneMs / 1000.0));
@@ -247,6 +247,8 @@ public:
                     if (freqHz <= 0.0) freqHz = rawFreqHz;
 
                     currentT0 = sampleRate / freqHz;
+                    if (smoothT0 <= 1.0) smoothT0 = currentT0;
+                    else smoothT0 += 0.35 * (currentT0 - smoothT0);
                     const double inCents = freqToCents(freqHz, p.tuningHz);
                     const auto snap = findNearestScaleTarget(inCents, p.rootIndex, p.halfFlat, cellStates, centOffsets);
                     telemetry.inputFreqHz.store(static_cast<float>(freqHz), std::memory_order_relaxed);
@@ -288,7 +290,7 @@ public:
             const double totalCents = corrCents + p.transposeSt * 100.0 + vibCents;
             const double rTotal = std::max(0.25, std::min(4.0, std::pow(2.0, totalCents / 1200.0)));
 
-            const double t0 = voiced ? currentT0 : 0.015 * sampleRate;
+            const double t0 = voiced ? smoothT0 : 0.015 * sampleRate;
             const double rEff = voiced ? rTotal : std::pow(2.0, (p.transposeSt * 100.0) / 1200.0);
             const double rho = p.formantOn ? (1.0 / beta) : (rEff / beta);
 
@@ -308,7 +310,7 @@ public:
                 if (++g.pos >= g.length) g.active = false;
             }
 
-            const double yWet = normAcc > 0.05 ? outAcc / normAcc : 0.0;
+            const double yWet = (normAcc > 0.001) ? (outAcc / std::max(0.25, normAcc)) : 0.0;
             const double yDry = inRing[(writePtr - safeDelay + RING_SIZE) & RING_MASK];
             out[i] = static_cast<float>(wetGain * yWet + (1.0 - wetGain) * yDry);
             blockOutPeak = std::max(blockOutPeak, std::abs(out[i]));
@@ -366,7 +368,7 @@ private:
     std::array<int8_t, 24> centOffsets{};
     std::array<Grain, MAX_GRAINS> grains{};
     bool voiced = false;
-    double currentT0 = 218.0, rTarget = 1.0, rSmooth = 1.0;
+    double currentT0 = 218.0, smoothT0 = 218.0, rTarget = 1.0, rSmooth = 1.0;
     double voicedGain = 0.0, wetGain = 0.0, lfoPhase = 0.0, synPhase = 0.0;
     std::array<double, 3> freqHist{};
     int freqHistIdx = 0;
