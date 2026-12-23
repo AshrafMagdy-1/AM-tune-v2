@@ -2,6 +2,7 @@
 #include "Maqamat.h"
 #include <algorithm>
 #include <array>
+#include <atomic>
 #include <cmath>
 #include <vector>
 
@@ -163,6 +164,35 @@ public:
         }
     }
 
+    void setCellState(int idx, uint8_t state) {
+        if (idx >= 0 && idx < 24) cellStates[static_cast<size_t>(idx)] = state;
+    }
+
+    uint8_t getCellState(int idx) const {
+        return (idx >= 0 && idx < 24) ? cellStates[static_cast<size_t>(idx)] : CELL_OFF;
+    }
+
+    void setCentOffset(int idx, int8_t cents) {
+        if (idx >= 0 && idx < 24) {
+            centOffsets[static_cast<size_t>(idx)] = static_cast<int8_t>(std::max(-49, std::min(49, static_cast<int>(cents))));
+        }
+    }
+
+    int8_t getCentOffset(int idx) const {
+        return (idx >= 0 && idx < 24) ? centOffsets[static_cast<size_t>(idx)] : 0;
+    }
+
+    struct Telemetry {
+        std::atomic<float> inputFreqHz{ 0.0f };
+        std::atomic<float> targetFreqHz{ 0.0f };
+        std::atomic<float> deltaCents{ 0.0f };
+        std::atomic<float> inPeak{ 0.0f };
+        std::atomic<float> outPeak{ 0.0f };
+        std::atomic<bool> isVoiced{ false };
+    };
+
+    const Telemetry& getTelemetry() const { return telemetry; }
+
     struct Params {
         bool bypass = false;
         bool lowLatency = false;
@@ -192,17 +222,25 @@ public:
         const double lfoInc = (2.0 * 3.14159265358979323846 * 5.5) / sampleRate;
         const double beta = std::max(0.5, std::min(1.5, p.throatPct / 100.0));
 
+        float blockInPeak = 0.0f;
+        float blockOutPeak = 0.0f;
+
         for (int i = 0; i < numSamples; ++i) {
             inRing[writePtr] = in[i];
+            blockInPeak = std::max(blockInPeak, std::abs(in[i]));
 
             if (++hopCounter >= hopSize) {
                 hopCounter = 0;
                 double freqHz = 0.0;
                 voiced = detector.detect(inRing, writePtr, freqHz);
+                telemetry.isVoiced.store(voiced, std::memory_order_relaxed);
                 if (voiced && freqHz > 0.0) {
                     currentT0 = sampleRate / freqHz;
                     const double inCents = freqToCents(freqHz, p.tuningHz);
                     const auto snap = findNearestScaleTarget(inCents, p.rootIndex, p.halfFlat, cellStates, centOffsets);
+                    telemetry.inputFreqHz.store(static_cast<float>(freqHz), std::memory_order_relaxed);
+                    telemetry.deltaCents.store(static_cast<float>(snap.deltaCents), std::memory_order_relaxed);
+                    telemetry.targetFreqHz.store(static_cast<float>(freqHz * std::pow(2.0, snap.deltaCents / 1200.0)), std::memory_order_relaxed);
                     if (snap.isBypassed) {
                         rTarget = 1.0;
                     } else {
@@ -222,6 +260,9 @@ public:
                     }
                 } else {
                     rTarget = 1.0;
+                    telemetry.inputFreqHz.store(0.0f, std::memory_order_relaxed);
+                    telemetry.targetFreqHz.store(0.0f, std::memory_order_relaxed);
+                    telemetry.deltaCents.store(0.0f, std::memory_order_relaxed);
                 }
             }
 
@@ -259,9 +300,13 @@ public:
             const double yWet = normAcc > 0.05 ? outAcc / normAcc : 0.0;
             const double yDry = inRing[(writePtr - safeDelay + RING_SIZE) & RING_MASK];
             out[i] = static_cast<float>(wetGain * yWet + (1.0 - wetGain) * yDry);
+            blockOutPeak = std::max(blockOutPeak, std::abs(out[i]));
 
             writePtr = (writePtr + 1) & RING_MASK;
         }
+
+        telemetry.inPeak.store(blockInPeak, std::memory_order_relaxed);
+        telemetry.outPeak.store(blockOutPeak, std::memory_order_relaxed);
     }
 
 private:
@@ -312,6 +357,7 @@ private:
     bool voiced = false;
     double currentT0 = 218.0, rTarget = 1.0, rSmooth = 1.0;
     double voicedGain = 0.0, wetGain = 0.0, lfoPhase = 0.0, synPhase = 0.0;
+    Telemetry telemetry;
 };
 
 } // namespace arabtune

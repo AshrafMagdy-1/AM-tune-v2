@@ -43,6 +43,7 @@ juce_add_plugin(ArabTune
 
 target_sources(ArabTune PRIVATE
     Source/PluginProcessor.cpp
+    Source/PluginEditor.cpp
 )
 
 target_compile_definitions(ArabTune PUBLIC
