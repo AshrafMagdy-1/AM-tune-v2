@@ -3,66 +3,88 @@
 #include <cmath>
 
 namespace {
-const juce::Colour kBgDark     (0xff0d1117);
-const juce::Colour kPanelBg    (0xff161b22);
-const juce::Colour kCardBorder (0xff30363d);
-const juce::Colour kAccentBlue (0xff2f81f7);
-const juce::Colour kAccentCyan (0xff58a6ff);
-const juce::Colour kGreen      (0xff3fb950);
-const juce::Colour kRed        (0xfff85149);
-const juce::Colour kTextMain   (0xffe6edf3);
-const juce::Colour kTextMuted  (0xff8b949e);
+const juce::Colour kShellBg      (0xff10141a);
+const juce::Colour kIoBarBg      (0xff171c24);
+const juce::Colour kIoBarBorder  (0xff262e3a);
+const juce::Colour kFrameTop     (0xff12151a);
+const juce::Colour kFrameBot     (0xff08090b);
+const juce::Colour kFrameBorder  (0xff2a313b);
+
+const juce::Colour kDispTop      (0xff132236);
+const juce::Colour kDispBot      (0xff06090f);
+const juce::Colour kDispBorder   (0xff1c2838);
+
+const juce::Colour kStripTop     (0xff686b70);
+const juce::Colour kStripBot     (0xff54575c);
+const juce::Colour kStripBorder  (0xff767a80);
+const juce::Colour kSubStripTop  (0xff5c6065);
+const juce::Colour kSubStripBot  (0xff4b4e53);
+
+const juce::Colour kBlue         (0xff0073cb);
+const juce::Colour kBlueGlow     (0xff38bdf8);
+const juce::Colour kTargetCyan   (0xff5cc8ff);
+const juce::Colour kGold         (0xffe6b84a);
+const juce::Colour kAmber        (0xffd99a3a);
+const juce::Colour kGreen        (0xff22c55e);
+const juce::Colour kRed          (0xffef4444);
+
+const juce::Colour kDarkCtrl     (0xff1e2229);
+const juce::Colour kCellOff      (0xff262b33);
+const juce::Colour kTextMain     (0xffe6e8ec);
+const juce::Colour kTextMuted    (0xff8b98a8);
 } // namespace
 
 ArabTuneLookAndFeel::ArabTuneLookAndFeel() {
-    setColour(juce::ResizableWindow::backgroundColourId, kBgDark);
-    setColour(juce::ComboBox::backgroundColourId, juce::Colour(0xff0d1117));
+    setColour(juce::ResizableWindow::backgroundColourId, kShellBg);
+    setColour(juce::ComboBox::backgroundColourId, kDarkCtrl);
     setColour(juce::ComboBox::textColourId, kTextMain);
-    setColour(juce::ComboBox::outlineColourId, kCardBorder);
-    setColour(juce::PopupMenu::backgroundColourId, kPanelBg);
+    setColour(juce::ComboBox::outlineColourId, juce::Colour(0xff3a404a));
+    setColour(juce::PopupMenu::backgroundColourId, kIoBarBg);
     setColour(juce::PopupMenu::textColourId, kTextMain);
-    setColour(juce::PopupMenu::highlightedBackgroundColourId, kAccentBlue);
+    setColour(juce::PopupMenu::highlightedBackgroundColourId, kBlue);
     setColour(juce::Slider::textBoxTextColourId, kTextMain);
-    setColour(juce::Slider::textBoxBackgroundColourId, kBgDark);
-    setColour(juce::Slider::textBoxOutlineColourId, kCardBorder);
-    setColour(juce::Label::textColourId, kTextMuted);
+    setColour(juce::Slider::textBoxBackgroundColourId, juce::Colours::transparentBlack);
+    setColour(juce::Slider::textBoxOutlineColourId, juce::Colours::transparentBlack);
+    setColour(juce::Label::textColourId, kTextMain);
 }
 
 void ArabTuneLookAndFeel::drawRotarySlider(juce::Graphics& g, int x, int y, int width, int height,
                                            float sliderPos, float rotaryStartAngle,
                                            float rotaryEndAngle, juce::Slider&) {
-    const float radius = static_cast<float>(juce::jmin(width, height)) * 0.5f - 6.0f;
+    const float radius = static_cast<float>(juce::jmin(width, height)) * 0.5f - 4.0f;
     const float cx = static_cast<float>(x) + static_cast<float>(width) * 0.5f;
     const float cy = static_cast<float>(y) + static_cast<float>(height) * 0.5f;
     const float angle = rotaryStartAngle + sliderPos * (rotaryEndAngle - rotaryStartAngle);
 
-    // Outer track arc
+    // Outer dark groove
     juce::Path bgArc;
     bgArc.addCentredArc(cx, cy, radius, radius, 0.0f, rotaryStartAngle, rotaryEndAngle, true);
-    g.setColour(juce::Colour(0xff21262d));
-    g.strokePath(bgArc, juce::PathStrokeType(4.5f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
+    g.setColour(juce::Colour(0xff23272e));
+    g.strokePath(bgArc, juce::PathStrokeType(4.0f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
 
-    // Active value arc
+    // Gold/Amber active value arc
     if (sliderPos > 0.001f) {
         juce::Path valArc;
         valArc.addCentredArc(cx, cy, radius, radius, 0.0f, rotaryStartAngle, angle, true);
-        g.setColour(kAccentBlue);
-        g.strokePath(valArc, juce::PathStrokeType(4.5f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
+        g.setColour(kGold);
+        g.strokePath(valArc, juce::PathStrokeType(4.0f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
     }
 
-    // Inner dial circle
-    const float innerR = radius - 6.0f;
-    g.setColour(kPanelBg);
+    // Metallic dark inner dial
+    const float innerR = radius - 4.5f;
+    juce::ColourGradient dialGrad(juce::Colour(0xff2a2f38), cx, cy - innerR,
+                                  juce::Colour(0xff14171c), cx, cy + innerR, false);
+    g.setGradientFill(dialGrad);
     g.fillEllipse(cx - innerR, cy - innerR, innerR * 2.0f, innerR * 2.0f);
-    g.setColour(kCardBorder);
-    g.drawEllipse(cx - innerR, cy - innerR, innerR * 2.0f, innerR * 2.0f, 1.2f);
+    g.setColour(juce::Colour(0xff101318));
+    g.drawEllipse(cx - innerR, cy - innerR, innerR * 2.0f, innerR * 2.0f, 1.5f);
 
-    // Pointer line
+    // Crisp pointer tick
     juce::Path p;
-    const float pLen = innerR * 0.72f;
-    p.addRoundedRectangle(-1.5f, -pLen, 3.0f, pLen * 0.55f, 1.5f);
+    const float pLen = innerR * 0.78f;
+    p.addRoundedRectangle(-1.3f, -pLen, 2.6f, pLen * 0.55f, 1.2f);
     p.applyTransform(juce::AffineTransform::rotation(angle).translated(cx, cy));
-    g.setColour(kAccentCyan);
+    g.setColour(kTextMain);
     g.fillPath(p);
 }
 
@@ -71,15 +93,34 @@ void ArabTuneLookAndFeel::drawToggleButton(juce::Graphics& g, juce::ToggleButton
     auto b = btn.getLocalBounds().toFloat().reduced(1.0f);
     const bool on = btn.getToggleState();
     const bool isBypass = btn.getButtonText().equalsIgnoreCase("Bypass");
-    const juce::Colour activeCol = isBypass ? kRed : kAccentBlue;
+    const bool isHalfFlat = btn.getButtonText().contains("1/2");
 
-    g.setColour(on ? activeCol.withAlpha(0.22f) : (isHover ? juce::Colour(0xff21262d) : kBgDark));
-    g.fillRoundedRectangle(b, 6.0f);
-    g.setColour(on ? activeCol : kCardBorder);
-    g.drawRoundedRectangle(b, 6.0f, 1.3f);
+    juce::Colour bg = isHover ? juce::Colour(0xff2f3846) : juce::Colour(0xff242b35);
+    juce::Colour border = juce::Colour(0xff353f4d);
+    juce::Colour txtCol = kTextMain;
 
-    g.setColour(on ? kTextMain : kTextMuted);
-    g.setFont(juce::Font(juce::FontOptions(12.5f, juce::Font::bold)));
+    if (on) {
+        if (isBypass) {
+            bg = kAmber;
+            border = juce::Colour(0xfff0b454);
+            txtCol = juce::Colour(0xff111111);
+        } else {
+            bg = kBlue;
+            border = juce::Colour(0xff2196f3);
+            txtCol = juce::Colours::white;
+        }
+    } else if (isHalfFlat) {
+        bg = kDarkCtrl;
+    }
+
+    const float rad = (btn.getButtonText() == "Formant" || btn.getButtonText() == "Low Latency") ? b.getHeight() * 0.5f : 6.0f;
+    g.setColour(bg);
+    g.fillRoundedRectangle(b, rad);
+    g.setColour(border);
+    g.drawRoundedRectangle(b, rad, 1.0f);
+
+    g.setColour(txtCol);
+    g.setFont(juce::Font(juce::FontOptions(12.0f, juce::Font::bold)));
     g.drawText(btn.getButtonText(), b, juce::Justification::centred);
 }
 
@@ -100,7 +141,7 @@ juce::String PitchDisplayComponent::freqToNoteLabel(float hz) {
     if (hz <= 10.0f) return "--";
     static const char* names[12] = { "C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B" };
     const double midi = 69.0 + 12.0 * std::log2(static_cast<double>(hz) / 440.0);
-    const double qSteps = std::round(midi * 2.0); // 24-TET quarter-tone steps
+    const double qSteps = std::round(midi * 2.0);
     const int semi = static_cast<int>(std::floor(qSteps / 2.0));
     const bool isQuarter = (static_cast<int>(std::abs(qSteps)) % 2) == 1;
     const int pc = ((semi % 12) + 12) % 12;
@@ -109,100 +150,93 @@ juce::String PitchDisplayComponent::freqToNoteLabel(float hz) {
 }
 
 void PitchDisplayComponent::paint(juce::Graphics& g) {
-    auto bounds = getLocalBounds().toFloat();
-    g.setColour(kPanelBg);
-    g.fillRoundedRectangle(bounds, 10.0f);
-    g.setColour(kCardBorder);
-    g.drawRoundedRectangle(bounds.reduced(0.5f), 10.0f, 1.0f);
+    auto b = getLocalBounds().toFloat();
+    juce::ColourGradient grad(kDispTop, b.getCentreX(), b.getY(),
+                              kDispBot, b.getCentreX(), b.getBottom(), false);
+    g.setGradientFill(grad);
+    g.fillRoundedRectangle(b, 10.0f);
+    g.setColour(kDispBorder);
+    g.drawRoundedRectangle(b.reduced(0.5f), 10.0f, 1.0f);
 
-    // Reserve right 76px for IN/OUT meters
-    auto meterArea = bounds.removeFromRight(76.0f).reduced(10.0f, 12.0f);
-    auto gaugeArea = bounds.reduced(14.0f, 8.0f);
+    // Shallow downward-smiling curve spanning width
+    const float leftX  = b.getX() + 54.0f;
+    const float rightX = b.getRight() - 54.0f;
+    const float midX   = b.getCentreX();
+    const float edgeY  = b.getY() + 26.0f;
+    const float midY   = b.getY() + 68.0f;
 
-    const float cx = gaugeArea.getCentreX();
-    const float cy = gaugeArea.getBottom() - 18.0f;
-    const float radius = juce::jmin(gaugeArea.getWidth() * 0.42f, gaugeArea.getHeight() - 28.0f);
+    juce::Path curve;
+    curve.startNewSubPath(leftX, edgeY);
+    curve.quadraticTo(midX, midY, rightX, edgeY);
+    g.setColour(kBlue.withAlpha(0.45f));
+    g.strokePath(curve, juce::PathStrokeType(2.0f));
 
-    const float startAngle = -juce::MathConstants<float>::pi * 0.42f;
-    const float endAngle   =  juce::MathConstants<float>::pi * 0.42f;
-
-    juce::Path arc;
-    arc.addCentredArc(cx, cy, radius, radius, 0.0f, startAngle, endAngle, true);
-    g.setColour(juce::Colour(0xff21262d));
-    g.strokePath(arc, juce::PathStrokeType(6.0f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
-
-    // Tick marks (-100, -50, 0, +50, +100)
-    const int ticks[5] = { -100, -50, 0, 50, 100 };
+    // Scale labels along curve (-100, -50, 0, +50, +100)
     g.setFont(juce::Font(juce::FontOptions(11.0f)));
-    for (int t : ticks) {
-        const float norm = (static_cast<float>(t) + 100.0f) / 200.0f;
-        const float a = startAngle + norm * (endAngle - startAngle) - juce::MathConstants<float>::halfPi;
-        const float x1 = cx + std::cos(a) * (radius - 9.0f);
-        const float y1 = cy + std::sin(a) * (radius - 9.0f);
-        const float x2 = cx + std::cos(a) * (radius + 5.0f);
-        const float y2 = cy + std::sin(a) * (radius + 5.0f);
-        g.setColour(t == 0 ? kGreen : kTextMuted);
-        g.drawLine(x1, y1, x2, y2, t == 0 ? 2.0f : 1.2f);
-    }
+    g.setColour(kTextMuted);
+    g.drawText("-100", static_cast<int>(leftX - 18), static_cast<int>(edgeY + 14), 36, 16, juce::Justification::centred);
+    g.drawText("-50",  static_cast<int>(leftX + (midX - leftX) * 0.5f - 18), static_cast<int>(edgeY + 34), 36, 16, juce::Justification::centred);
+    g.drawText("0",    static_cast<int>(midX - 15), static_cast<int>(midY + 6), 30, 16, juce::Justification::centred);
+    g.drawText("+50",  static_cast<int>(midX + (rightX - midX) * 0.5f - 18), static_cast<int>(edgeY + 34), 36, 16, juce::Justification::centred);
+    g.drawText("+100", static_cast<int>(rightX - 18), static_cast<int>(edgeY + 14), 36, 16, juce::Justification::centred);
 
-    // Needle
+    // Vertical glowing indicator bar
     const float clamped = juce::jlimit(-100.0f, 100.0f, deltaCents);
-    const float needleNorm = (clamped + 100.0f) / 200.0f;
-    const float needleAngle = startAngle + needleNorm * (endAngle - startAngle) - juce::MathConstants<float>::halfPi;
-    const float nx = cx + std::cos(needleAngle) * (radius - 12.0f);
-    const float ny = cy + std::sin(needleAngle) * (radius - 12.0f);
-    g.setColour(isVoiced ? (std::abs(clamped) < 12.0f ? kGreen : kAccentCyan) : kTextMuted.withAlpha(0.45f));
-    g.drawLine(cx, cy, nx, ny, 2.8f);
-    g.fillEllipse(cx - 4.0f, cy - 4.0f, 8.0f, 8.0f);
+    const float t = (clamped + 100.0f) / 200.0f;
+    const float indX = leftX + t * (rightX - leftX);
+    const float curveY = (1.0f - t) * (1.0f - t) * edgeY + 2.0f * (1.0f - t) * t * ((edgeY + midY) * 0.5f) + t * t * edgeY;
+    const bool locked = isVoiced && std::abs(clamped) < 10.0f;
+    const juce::Colour indCol = locked ? kGreen : kBlue;
 
-    // Text readouts: INPUT | CENTER | TARGET
-    g.setColour(kTextMuted);
-    g.setFont(juce::Font(juce::FontOptions(11.0f, juce::Font::bold)));
-    g.drawText("INPUT", static_cast<int>(gaugeArea.getX()), static_cast<int>(gaugeArea.getY() + 4), 110, 16, juce::Justification::left);
-    g.drawText("TARGET", static_cast<int>(gaugeArea.getRight() - 110), static_cast<int>(gaugeArea.getY() + 4), 110, 16, juce::Justification::right);
+    g.setColour(indCol.withAlpha(isVoiced ? 0.32f : 0.14f));
+    g.fillRoundedRectangle(indX - 6.0f, curveY - 22.0f, 12.0f, 44.0f, 5.0f);
+    g.setColour(indCol.withAlpha(isVoiced ? 1.0f : 0.45f));
+    g.fillRoundedRectangle(indX - 2.5f, curveY - 19.0f, 5.0f, 38.0f, 2.5f);
 
+    // Bottom readouts: INPUT | CENTER CENTS/HZ | TARGET | HORIZONTAL IN/OUT METERS
+    const int botY = static_cast<int>(b.getBottom()) - 48;
+    g.setColour(juce::Colour(0xff5b738c));
+    g.setFont(juce::Font(juce::FontOptions(9.5f, juce::Font::bold)));
+    g.drawText("INPUT",  static_cast<int>(b.getX() + 18), botY, 90, 14, juce::Justification::left);
+    g.drawText("TARGET", static_cast<int>(b.getRight() - 250), botY, 90, 14, juce::Justification::left);
+
+    g.setFont(juce::Font(juce::FontOptions(17.0f, juce::Font::bold)));
     g.setColour(kTextMain);
-    g.setFont(juce::Font(juce::FontOptions(18.0f, juce::Font::bold)));
     g.drawText(isVoiced ? freqToNoteLabel(inputHz) : "--",
-               static_cast<int>(gaugeArea.getX()), static_cast<int>(gaugeArea.getY() + 22), 110, 24, juce::Justification::left);
+               static_cast<int>(b.getX() + 18), botY + 14, 110, 24, juce::Justification::left);
+    g.setColour(kTargetCyan);
     g.drawText(isVoiced ? freqToNoteLabel(targetHz) : "--",
-               static_cast<int>(gaugeArea.getRight() - 110), static_cast<int>(gaugeArea.getY() + 22), 110, 24, juce::Justification::right);
+               static_cast<int>(b.getRight() - 250), botY + 14, 110, 24, juce::Justification::left);
 
-    g.setColour(kTextMuted);
-    g.setFont(juce::Font(juce::FontOptions(11.5f)));
-    g.drawText(isVoiced ? juce::String(inputHz, 1) + " Hz" : "-- Hz",
-               static_cast<int>(gaugeArea.getX()), static_cast<int>(gaugeArea.getY() + 46), 110, 16, juce::Justification::left);
-    g.drawText(isVoiced ? juce::String(targetHz, 1) + " Hz" : "-- Hz",
-               static_cast<int>(gaugeArea.getRight() - 110), static_cast<int>(gaugeArea.getY() + 46), 110, 16, juce::Justification::right);
-
-    // Center cents readout
-    g.setColour(isVoiced ? kAccentCyan : kTextMuted);
+    // Center cents + Hz
+    g.setColour(kGold);
     g.setFont(juce::Font(juce::FontOptions(13.0f, juce::Font::bold)));
-    const juce::String cText = isVoiced ? ((deltaCents >= 0 ? "+" : "") + juce::String(static_cast<int>(std::round(deltaCents))) + " c") : "0 c";
-    g.drawText(cText, static_cast<int>(cx - 50), static_cast<int>(gaugeArea.getBottom() - 18), 100, 18, juce::Justification::centred);
+    const juce::String cStr = isVoiced ? ((deltaCents >= 0 ? "+" : "") + juce::String(static_cast<int>(std::round(deltaCents))) + " c") : "0 c";
+    g.drawText(cStr, static_cast<int>(midX - 50), botY + 4, 100, 18, juce::Justification::centred);
+    g.setColour(juce::Colour(0xff6f86a0));
+    g.setFont(juce::Font(juce::FontOptions(11.0f)));
+    g.drawText(isVoiced ? juce::String(inputHz, 1) + " Hz" : "-- Hz",
+               static_cast<int>(midX - 50), botY + 22, 100, 16, juce::Justification::centred);
 
-    // IN & OUT vertical level meters
-    auto drawMeter = [&](juce::Rectangle<float> r, float lvl, const juce::String& lbl) {
-        auto bar = r.withTrimmedBottom(16.0f);
-        g.setColour(kBgDark);
-        g.fillRoundedRectangle(bar, 3.0f);
-        g.setColour(kCardBorder);
-        g.drawRoundedRectangle(bar, 3.0f, 1.0f);
-        const float fillH = bar.getHeight() * juce::jlimit(0.0f, 1.0f, std::sqrt(lvl));
-        if (fillH > 1.0f) {
-            auto fillRect = bar.withTop(bar.getBottom() - fillH).reduced(1.5f);
-            g.setColour(lvl > 0.9f ? kRed : (lvl > 0.65f ? juce::Colour(0xffd29922) : kGreen));
-            g.fillRoundedRectangle(fillRect, 2.0f);
-        }
-        g.setColour(kTextMuted);
+    // Horizontal IN / OUT meters on bottom-right
+    auto drawHMeter = [&](int yPos, float lvl, const juce::String& lbl, juce::Colour c1, juce::Colour c2) {
+        const float xStart = b.getRight() - 144.0f;
+        g.setColour(juce::Colour(0xff7c8b9c));
         g.setFont(juce::Font(juce::FontOptions(10.0f, juce::Font::bold)));
-        g.drawText(lbl, r.withTop(bar.getBottom() + 2.0f), juce::Justification::centred);
-    };
+        g.drawText(lbl, static_cast<int>(xStart), yPos - 2, 24, 12, juce::Justification::right);
 
-    auto inBox  = meterArea.removeFromLeft(meterArea.getWidth() * 0.5f).reduced(4.0f, 0.0f);
-    auto outBox = meterArea.reduced(4.0f, 0.0f);
-    drawMeter(inBox, inPeak, "IN");
-    drawMeter(outBox, outPeak, "OUT");
+        juce::Rectangle<float> track(xStart + 30.0f, static_cast<float>(yPos), 100.0f, 6.0f);
+        g.setColour(juce::Colour(0xff141a22));
+        g.fillRoundedRectangle(track, 3.0f);
+        const float wFill = track.getWidth() * juce::jlimit(0.0f, 1.0f, std::sqrt(lvl));
+        if (wFill > 1.0f) {
+            juce::ColourGradient mg(c1, track.getX(), track.getY(), c2, track.getRight(), track.getY(), false);
+            g.setGradientFill(mg);
+            g.fillRoundedRectangle(track.withWidth(wFill), 3.0f);
+        }
+    };
+    drawHMeter(botY + 12, inPeak,  "IN",  kBlue, kBlueGlow);
+    drawHMeter(botY + 28, outPeak, "OUT", juce::Colour(0xff16a34a), juce::Colour(0xff4ade80));
 }
 
 // ============================================================================
@@ -226,23 +260,27 @@ void KeyboardStripComponent::updateScale(arabtune::ArabTuneDSP& dsp, int rootInd
 void KeyboardStripComponent::paint(juce::Graphics& g) {
     static const char* noteNames[12] = { "C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B" };
     auto b = getLocalBounds().toFloat();
+    g.setColour(juce::Colour(0xff1b1e24));
+    g.fillRoundedRectangle(b, 5.0f);
+
     const float w = b.getWidth() / 12.0f;
     for (int i = 0; i < 12; ++i) {
-        auto cell = juce::Rectangle<float>(b.getX() + i * w, b.getY(), w, b.getHeight()).reduced(1.5f);
+        auto cell = juce::Rectangle<float>(b.getX() + i * w, b.getY(), w, b.getHeight()).reduced(1.5f, 2.0f);
         const bool active = activeSemis[static_cast<size_t>(i)];
         const bool qTone  = quarterSemis[static_cast<size_t>(i)];
-        g.setColour(active ? kAccentBlue.withAlpha(0.28f) : kBgDark);
-        g.fillRoundedRectangle(cell, 4.0f);
-        g.setColour(active ? kAccentBlue : kCardBorder);
-        g.drawRoundedRectangle(cell, 4.0f, 1.0f);
 
-        g.setColour(active ? kTextMain : kTextMuted);
-        g.setFont(juce::Font(juce::FontOptions(11.0f, juce::Font::bold)));
-        g.drawText(noteNames[i], cell.withTrimmedBottom(qTone ? 11.0f : 0.0f), juce::Justification::centred);
+        g.setColour(active ? kBlue : kDarkCtrl);
+        g.fillRoundedRectangle(cell, 3.0f);
+        g.setColour(active ? juce::Colour(0xff38bdf8) : juce::Colour(0xff2c313b));
+        g.drawRoundedRectangle(cell, 3.0f, 1.0f);
+
+        g.setColour(active ? juce::Colours::white : kTextMuted);
+        g.setFont(juce::Font(juce::FontOptions(10.5f, juce::Font::bold)));
+        g.drawText(noteNames[i], cell.withTrimmedBottom(qTone ? 10.0f : 0.0f), juce::Justification::centred);
         if (qTone) {
-            g.setColour(kAccentCyan);
-            g.setFont(juce::Font(juce::FontOptions(9.5f, juce::Font::bold)));
-            g.drawText("1/2b", cell.withTop(cell.getCentreY() + 2.0f), juce::Justification::centred);
+            g.setColour(juce::Colour(0xffbae6fd));
+            g.setFont(juce::Font(juce::FontOptions(8.5f, juce::Font::bold)));
+            g.drawText("1/2", cell.withTop(cell.getCentreY() + 2.0f), juce::Justification::centred);
         }
     }
 }
@@ -253,14 +291,14 @@ void KeyboardStripComponent::paint(juce::Graphics& g) {
 CentsGridComponent::CentsGridComponent(arabtune::ArabTuneDSP& dspRef) : dsp(dspRef) {}
 
 int CentsGridComponent::hitTestCell(juce::Point<int> pos, int& outRow) const {
-    auto b = getLocalBounds().toFloat().reduced(8.0f, 6.0f);
-    b.removeFromTop(20.0f); // header
+    auto b = getLocalBounds().toFloat().reduced(8.0f, 4.0f);
+    b.removeFromTop(18.0f);
     const float labelW = 54.0f;
     auto grid = b.withTrimmedLeft(labelW);
     if (!grid.contains(pos.toFloat())) return -1;
 
     const float rowH = grid.getHeight() / 2.0f;
-    outRow = (pos.y - grid.getY()) < rowH ? 0 : 1; // 0 = Bypass, 1 = Scale
+    outRow = (pos.y - grid.getY()) < rowH ? 0 : 1;
     const int col = static_cast<int>((pos.x - grid.getX()) / (grid.getWidth() / 24.0f));
     return juce::jlimit(0, 23, col);
 }
@@ -295,14 +333,8 @@ void CentsGridComponent::mouseWheelMove(const juce::MouseEvent& e, const juce::M
 }
 
 void CentsGridComponent::paint(juce::Graphics& g) {
-    auto b = getLocalBounds().toFloat();
-    g.setColour(kPanelBg);
-    g.fillRoundedRectangle(b, 10.0f);
-    g.setColour(kCardBorder);
-    g.drawRoundedRectangle(b.reduced(0.5f), 10.0f, 1.0f);
-
-    auto inner = b.reduced(8.0f, 6.0f);
-    auto hdr = inner.removeFromTop(20.0f);
+    auto inner = getLocalBounds().toFloat().reduced(8.0f, 4.0f);
+    auto hdr = inner.removeFromTop(18.0f);
     const float labelW = 54.0f;
     auto hdrGrid = hdr.withTrimmedLeft(labelW);
     const float colW = hdrGrid.getWidth() / 24.0f;
@@ -313,9 +345,9 @@ void CentsGridComponent::paint(juce::Graphics& g) {
 
     for (int i = 0; i < 24; ++i) {
         auto hc = juce::Rectangle<float>(hdrGrid.getX() + i * colW, hdrGrid.getY(), colW, hdrGrid.getHeight());
-        g.setColour((i % 2 == 0) ? kTextMuted : kTextMuted.withAlpha(0.55f));
+        g.setColour((i % 2 == 0) ? kTextMuted : kTextMuted.withAlpha(0.6f));
         g.setFont(juce::Font(juce::FontOptions(9.5f)));
-        g.drawText(juce::String(i * 50), hc, juce::Justification::centred);
+        g.drawText((i % 2 == 0) ? juce::String((i / 2) * 100) : "1/2", hc, juce::Justification::centred);
     }
 
     const float rowH = inner.getHeight() / 2.0f;
@@ -323,7 +355,7 @@ void CentsGridComponent::paint(juce::Graphics& g) {
     auto row1 = inner;
 
     g.setColour(kTextMuted);
-    g.setFont(juce::Font(juce::FontOptions(11.0f, juce::Font::bold)));
+    g.setFont(juce::Font(juce::FontOptions(11.0f)));
     g.drawText("Bypass", row0.withWidth(labelW), juce::Justification::centredLeft);
     g.drawText("Scale",  row1.withWidth(labelW), juce::Justification::centredLeft);
 
@@ -334,22 +366,22 @@ void CentsGridComponent::paint(juce::Graphics& g) {
         const uint8_t st = dsp.getCellState(i);
         const int off = dsp.getCentOffset(i);
 
-        auto c0 = juce::Rectangle<float>(grid0.getX() + i * colW, grid0.getY(), colW, grid0.getHeight()).reduced(1.5f, 3.0f);
+        auto c0 = juce::Rectangle<float>(grid0.getX() + i * colW, grid0.getY(), colW, grid0.getHeight()).reduced(1.5f, 2.5f);
         const bool isBy = (st == arabtune::CELL_BYPASS);
-        g.setColour(isBy ? kRed.withAlpha(0.35f) : kBgDark);
+        g.setColour(isBy ? kRed.withAlpha(0.55f) : kCellOff);
         g.fillRoundedRectangle(c0, 3.5f);
-        g.setColour(isBy ? kRed : kCardBorder);
+        g.setColour(isBy ? kRed : juce::Colour(0xff353c47));
         g.drawRoundedRectangle(c0, 3.5f, 1.0f);
 
-        auto c1 = juce::Rectangle<float>(grid1.getX() + i * colW, grid1.getY(), colW, grid1.getHeight()).reduced(1.5f, 3.0f);
+        auto c1 = juce::Rectangle<float>(grid1.getX() + i * colW, grid1.getY(), colW, grid1.getHeight()).reduced(1.5f, 2.5f);
         const bool isSc = (st == arabtune::CELL_SCALE);
-        g.setColour(isSc ? kAccentBlue.withAlpha(0.35f) : kBgDark);
+        g.setColour(isSc ? kBlue : kCellOff);
         g.fillRoundedRectangle(c1, 3.5f);
-        g.setColour(isSc ? kAccentBlue : kCardBorder);
+        g.setColour(isSc ? juce::Colour(0xff38bdf8) : juce::Colour(0xff353c47));
         g.drawRoundedRectangle(c1, 3.5f, 1.0f);
 
         if (isSc && off != 0) {
-            g.setColour(kAccentCyan);
+            g.setColour(juce::Colours::white);
             g.setFont(juce::Font(juce::FontOptions(8.5f, juce::Font::bold)));
             g.drawText((off > 0 ? "+" : "") + juce::String(off), c1, juce::Justification::centred);
         }
@@ -387,7 +419,7 @@ ArabTuneAudioProcessorEditor::ArabTuneAudioProcessorEditor(ArabTuneAudioProcesso
     addAndMakeVisible(tuningLbl);
     addAndMakeVisible(tuningSlider);
     tuningSlider.setSliderStyle(juce::Slider::IncDecButtons);
-    tuningSlider.setTextBoxStyle(juce::Slider::TextBoxLeft, false, 64, 24);
+    tuningSlider.setTextBoxStyle(juce::Slider::TextBoxLeft, false, 60, 24);
     tuningSlider.setTextValueSuffix(" Hz");
 
     addAndMakeVisible(scaleLbl);
@@ -445,7 +477,7 @@ void ArabTuneAudioProcessorEditor::setupKnob(juce::Slider& s, juce::Label& l,
 
     l.setText(text, juce::dontSendNotification);
     l.setJustificationType(juce::Justification::centred);
-    l.setFont(juce::Font(juce::FontOptions(11.5f, juce::Font::bold)));
+    l.setFont(juce::Font(juce::FontOptions(11.5f)));
     addAndMakeVisible(l);
 }
 
@@ -483,107 +515,124 @@ void ArabTuneAudioProcessorEditor::timerCallback() {
 }
 
 void ArabTuneAudioProcessorEditor::paint(juce::Graphics& g) {
-    g.fillAll(kBgDark);
+    g.fillAll(kShellBg);
 
-    // Header bar
-    auto hdr = getLocalBounds().removeFromTop(44);
-    g.setColour(kPanelBg);
-    g.fillRect(hdr);
-    g.setColour(kCardBorder);
-    g.drawLine(0.0f, 44.0f, static_cast<float>(getWidth()), 44.0f, 1.0f);
+    // Top IO bar
+    auto ioBar = getLocalBounds().reduced(12, 8).removeFromTop(42);
+    g.setColour(kIoBarBg);
+    g.fillRoundedRectangle(ioBar.toFloat(), 10.0f);
+    g.setColour(kIoBarBorder);
+    g.drawRoundedRectangle(ioBar.toFloat(), 10.0f, 1.0f);
 
+    // Glowing blue dot + Brand on right
+    g.setColour(kBlue);
+    g.fillEllipse(static_cast<float>(ioBar.getRight() - 22), static_cast<float>(ioBar.getCentreY() - 4), 9.0f, 9.0f);
     g.setColour(kTextMain);
-    g.setFont(juce::Font(juce::FontOptions(17.0f, juce::Font::bold)));
-    g.drawText("Arab-Tune", 16, 0, 120, 44, juce::Justification::centredLeft);
+    g.setFont(juce::Font(juce::FontOptions(14.5f, juce::Font::bold)));
+    g.drawText("Arab-Tune", ioBar.getRight() - 120, ioBar.getY(), 90, ioBar.getHeight(), juce::Justification::centredRight);
+    g.setColour(kTextMuted);
+    g.setFont(juce::Font(juce::FontOptions(12.0f)));
+    g.drawText("v1.7  -  MohammedAudio", ioBar.getRight() - 280, ioBar.getY(), 155, ioBar.getHeight(), juce::Justification::centredRight);
 
-    g.setColour(kAccentCyan);
-    g.setFont(juce::Font(juce::FontOptions(12.0f, juce::Font::bold)));
-    g.drawText("v1.7  |  MohammedAudio  |  24-TET Maqam Auto-Tune", 118, 2, 380, 42, juce::Justification::centredLeft);
+    // Main plugin frame
+    auto frame = getLocalBounds().reduced(12, 8).withTrimmedTop(50);
+    juce::ColourGradient frameGrad(kFrameTop, frame.toFloat().getCentreX(), frame.toFloat().getY(),
+                                   kFrameBot, frame.toFloat().getCentreX(), frame.toFloat().getBottom(), false);
+    g.setGradientFill(frameGrad);
+    g.fillRoundedRectangle(frame.toFloat(), 14.0f);
+    g.setColour(kFrameBorder);
+    g.drawRoundedRectangle(frame.toFloat(), 14.0f, 1.0f);
 
-    // Panel backgrounds for Row 2 and Row 3
-    auto area = getLocalBounds().reduced(12).withTrimmedTop(44);
-    area.removeFromTop(148); // pitchDisplay
-    area.removeFromTop(8);
-    auto row2 = area.removeFromTop(168);
-    auto leftCard  = row2.removeFromLeft(340);
-    row2.removeFromLeft(10);
-    auto rightCard = row2;
+    auto inner = frame.reduced(12);
+    inner.removeFromTop(144); // pitchDisplay
+    inner.removeFromTop(10);
 
-    g.setColour(kPanelBg);
-    g.fillRoundedRectangle(leftCard.toFloat(), 10.0f);
-    g.fillRoundedRectangle(rightCard.toFloat(), 10.0f);
-    g.setColour(kCardBorder);
-    g.drawRoundedRectangle(leftCard.toFloat().reduced(0.5f), 10.0f, 1.0f);
-    g.drawRoundedRectangle(rightCard.toFloat().reduced(0.5f), 10.0f, 1.0f);
+    // Row 2 metallic gray strip
+    auto row2 = inner.removeFromTop(142).toFloat();
+    juce::ColourGradient stripGrad(kStripTop, row2.getCentreX(), row2.getY(),
+                                   kStripBot, row2.getCentreX(), row2.getBottom(), false);
+    g.setGradientFill(stripGrad);
+    g.fillRoundedRectangle(row2, 10.0f);
+    g.setColour(kStripBorder);
+    g.drawRoundedRectangle(row2, 10.0f, 1.0f);
 
-    area.removeFromTop(8);
-    auto row3 = area.removeFromTop(118);
-    g.setColour(kPanelBg);
-    g.fillRoundedRectangle(row3.toFloat(), 10.0f);
-    g.setColour(kCardBorder);
-    g.drawRoundedRectangle(row3.toFloat().reduced(0.5f), 10.0f, 1.0f);
+    // Subtle vertical dividers in Row 2
+    g.setColour(juce::Colour(0xff4a4d51));
+    g.drawLine(row2.getX() + 105.0f, row2.getY() + 12.0f, row2.getX() + 105.0f, row2.getBottom() - 12.0f, 1.0f);
+    g.drawLine(row2.getX() + 205.0f, row2.getY() + 12.0f, row2.getX() + 205.0f, row2.getBottom() - 12.0f, 1.0f);
+    g.drawLine(row2.getX() + 305.0f, row2.getY() + 12.0f, row2.getX() + 305.0f, row2.getBottom() - 12.0f, 1.0f);
+    g.drawLine(row2.getX() + 455.0f, row2.getY() + 12.0f, row2.getX() + 455.0f, row2.getBottom() - 12.0f, 1.0f);
+
+    inner.removeFromTop(10);
+
+    // Row 3 metallic gray sub-strip
+    auto row3 = inner.removeFromTop(102).toFloat();
+    juce::ColourGradient subGrad(kSubStripTop, row3.getCentreX(), row3.getY(),
+                                 kSubStripBot, row3.getCentreX(), row3.getBottom(), false);
+    g.setGradientFill(subGrad);
+    g.fillRoundedRectangle(row3, 10.0f);
+    g.setColour(kStripBorder);
+    g.drawRoundedRectangle(row3, 10.0f, 1.0f);
 }
 
 void ArabTuneAudioProcessorEditor::resized() {
-    auto hdr = getLocalBounds().removeFromTop(44).reduced(14, 8);
-    bypassBtn.setBounds(hdr.removeFromRight(92));
+    auto ioBar = getLocalBounds().reduced(12, 8).removeFromTop(42).reduced(10, 7);
+    bypassBtn.setBounds(ioBar.removeFromLeft(88));
 
-    auto area = getLocalBounds().reduced(12).withTrimmedTop(44);
-    pitchDisplay.setBounds(area.removeFromTop(148));
-    area.removeFromTop(8);
+    auto inner = getLocalBounds().reduced(12, 8).withTrimmedTop(50).reduced(12);
+    pitchDisplay.setBounds(inner.removeFromTop(144));
+    inner.removeFromTop(10);
 
-    auto row2 = area.removeFromTop(168);
-    auto leftCard = row2.removeFromLeft(340).reduced(12, 10);
-    row2.removeFromLeft(10);
-    auto rightCard = row2.reduced(14, 10);
-
-    // 3 knobs in leftCard
-    const int kw = leftCard.getWidth() / 3;
+    auto row2 = inner.removeFromTop(142).reduced(10, 10);
     auto layoutKnob = [](juce::Rectangle<int> box, juce::Label& lbl, juce::Slider& s) {
-        lbl.setBounds(box.removeFromTop(18));
+        lbl.setBounds(box.removeFromTop(16));
         s.setBounds(box.reduced(2));
     };
-    layoutKnob(leftCard.removeFromLeft(kw), correctionLbl, correctionKnob);
-    layoutKnob(leftCard.removeFromLeft(kw), vibratoLbl,    vibratoKnob);
-    layoutKnob(leftCard,                     retuneLbl,     retuneKnob);
 
-    // Right card: Root + 1/2b + Tuning on top, Scale + Keyboard below
-    auto rTop = rightCard.removeFromTop(52);
-    auto rootCol = rTop.removeFromLeft(150);
-    rootLbl.setBounds(rootCol.removeFromTop(18));
-    rootBox.setBounds(rootCol.removeFromLeft(90).reduced(0, 2));
-    halfFlatBtn.setBounds(rootCol.reduced(4, 2));
+    layoutKnob(row2.removeFromLeft(95),  correctionLbl, correctionKnob);
+    row2.removeFromLeft(6);
+    layoutKnob(row2.removeFromLeft(95),  vibratoLbl,    vibratoKnob);
+    row2.removeFromLeft(6);
+    layoutKnob(row2.removeFromLeft(95),  retuneLbl,     retuneKnob);
+    row2.removeFromLeft(14);
 
-    rTop.removeFromLeft(16);
-    auto tuneCol = rTop.removeFromLeft(160);
-    tuningLbl.setBounds(tuneCol.removeFromTop(18));
-    tuningSlider.setBounds(tuneCol.reduced(0, 2));
+    auto midCol = row2.removeFromLeft(140);
+    auto rootRow = midCol.removeFromTop(54);
+    rootLbl.setBounds(rootRow.removeFromTop(16));
+    rootBox.setBounds(rootRow.removeFromLeft(78).reduced(0, 4));
+    halfFlatBtn.setBounds(rootRow.reduced(4, 4));
 
-    rTop.removeFromLeft(16);
-    scaleLbl.setBounds(rTop.removeFromTop(18));
-    scaleBox.setBounds(rTop.reduced(0, 2));
+    midCol.removeFromTop(8);
+    tuningLbl.setBounds(midCol.removeFromTop(16));
+    tuningSlider.setBounds(midCol.removeFromTop(26));
 
-    rightCard.removeFromTop(12);
-    keyboardStrip.setBounds(rightCard.removeFromTop(64));
+    row2.removeFromLeft(16);
+    auto rightCol = row2;
+    scaleLbl.setBounds(rightCol.removeFromTop(16));
+    keyboardStrip.setBounds(rightCol.removeFromTop(52));
+    rightCol.removeFromTop(8);
+    scaleBox.setBounds(rightCol.removeFromTop(28));
 
-    area.removeFromTop(8);
-    auto row3 = area.removeFromTop(118).reduced(12, 8);
-    auto inCol = row3.removeFromLeft(165);
-    inCol.removeFromTop(18);
-    inputTypeLbl.setBounds(inCol.getX(), row3.getY(), 150, 18);
-    inputTypeBox.setBounds(inCol.removeFromTop(30));
+    inner.removeFromTop(10);
+    auto row3 = inner.removeFromTop(102).reduced(14, 8);
+    auto inCol = row3.removeFromLeft(160);
+    inCol.removeFromTop(10);
+    inputTypeLbl.setBounds(inCol.removeFromTop(18));
+    inputTypeBox.setBounds(inCol.removeFromTop(28));
 
+    row3.removeFromLeft(20);
+    layoutKnob(row3.removeFromLeft(105), flexLbl,      flexKnob);
+    row3.removeFromLeft(12);
+    layoutKnob(row3.removeFromLeft(105), transposeLbl, transposeKnob);
     row3.removeFromLeft(14);
-    layoutKnob(row3.removeFromLeft(110), flexLbl,      flexKnob);
-    layoutKnob(row3.removeFromLeft(110), transposeLbl, transposeKnob);
-    auto formCol = row3.removeFromLeft(115).reduced(8, 28);
-    formantBtn.setBounds(formCol);
-    layoutKnob(row3.removeFromLeft(110), throatLbl,    throatKnob);
-    auto llCol = row3.removeFromLeft(125).reduced(8, 28);
-    lowLatencyBtn.setBounds(llCol);
+    formantBtn.setBounds(row3.removeFromLeft(105).reduced(6, 26));
+    row3.removeFromLeft(14);
+    layoutKnob(row3.removeFromLeft(105), throatLbl,    throatKnob);
+    row3.removeFromLeft(14);
+    lowLatencyBtn.setBounds(row3.removeFromLeft(115).reduced(6, 26));
 
-    area.removeFromTop(8);
-    centsGrid.setBounds(area);
+    inner.removeFromTop(10);
+    centsGrid.setBounds(inner);
 }
 
 juce::AudioProcessorEditor* ArabTuneAudioProcessor::createEditor() {
