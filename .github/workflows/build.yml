@@ -16,9 +16,7 @@ jobs:
         run: git clone --depth 1 --branch 8.0.4 https://github.com/juce-framework/JUCE.git native-juce/JUCE
 
       - name: Configure CMake
-        run: |
-          cmake -S native-juce -B build -G "Visual Studio 17 2022" -A x64 `
-            -DJUCE_DIR="${{ github.workspace }}/native-juce/JUCE"
+        run: cmake -S native-juce -B build -G "Visual Studio 17 2022" -A x64
 
       - name: Build Release (EXE + VST3)
         run: cmake --build build --config Release --parallel
