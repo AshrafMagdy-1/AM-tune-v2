@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.22)
-project(ArabTune VERSION 1.7.0)
+project(AMTunerV3 VERSION 3.0.0)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -29,30 +29,30 @@ if(EXISTS "${ARA_SDK_DIR}")
     set(ARAB_TUNE_IS_ARA TRUE)
 endif()
 
-juce_add_plugin(ArabTune
-    COMPANY_NAME "MohammedAudio"
-    PLUGIN_MANUFACTURER_CODE MohA
-    PLUGIN_CODE ArTn
+juce_add_plugin(AMTunerV3
+    COMPANY_NAME "Ashraf M Prd"
+    PLUGIN_MANUFACTURER_CODE AshM
+    PLUGIN_CODE AmT3
     IS_SYNTH FALSE
     NEEDS_MIDI_INPUT FALSE
     NEEDS_MIDI_OUTPUT FALSE
     IS_ARA_EFFECT ${ARAB_TUNE_IS_ARA}
     FORMATS ${ARAB_TUNE_FORMATS}
-    PRODUCT_NAME "Arab-Tune"
+    PRODUCT_NAME "AM Tuner V3"
 )
 
-target_sources(ArabTune PRIVATE
+target_sources(AMTunerV3 PRIVATE
     Source/PluginProcessor.cpp
     Source/PluginEditor.cpp
 )
 
-target_compile_definitions(ArabTune PUBLIC
+target_compile_definitions(AMTunerV3 PUBLIC
     JUCE_WEB_BROWSER=0
     JUCE_USE_CURL=0
     JUCE_VST3_CAN_REPLACE_VST2=0
 )
 
-target_link_libraries(ArabTune PRIVATE
+target_link_libraries(AMTunerV3 PRIVATE
     juce::juce_audio_utils
     juce::juce_dsp
     juce::juce_recommended_config_flags

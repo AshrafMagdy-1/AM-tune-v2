@@ -409,8 +409,22 @@ ArabTuneAudioProcessorEditor::ArabTuneAudioProcessorEditor(ArabTuneAudioProcesso
     for (int i = 0; i < 12; ++i) rootBox.addItem(notes[i], i + 1);
 
     const auto& maqamat = arabtune::getBuiltinMaqamat();
-    for (int i = 0; i < static_cast<int>(maqamat.size()); ++i) {
-        scaleBox.addItem(juce::String(maqamat[static_cast<size_t>(i)].en), i + 1);
+    auto* rootMenu = scaleBox.getRootMenu();
+    std::vector<juce::String> families;
+    for (const auto& m : maqamat) {
+        juce::String fam(m.family);
+        if (std::find(families.begin(), families.end(), fam) == families.end()) {
+            families.push_back(fam);
+        }
+    }
+    for (const auto& fam : families) {
+        juce::PopupMenu sub;
+        for (int i = 0; i < static_cast<int>(maqamat.size()); ++i) {
+            if (fam == maqamat[static_cast<size_t>(i)].family) {
+                sub.addItem(i + 1, juce::String(maqamat[static_cast<size_t>(i)].en));
+            }
+        }
+        rootMenu->addSubMenu(fam, sub);
     }
 
     addAndMakeVisible(rootLbl);
@@ -529,10 +543,10 @@ void ArabTuneAudioProcessorEditor::paint(juce::Graphics& g) {
     g.fillEllipse(static_cast<float>(ioBar.getRight() - 22), static_cast<float>(ioBar.getCentreY() - 4), 9.0f, 9.0f);
     g.setColour(kTextMain);
     g.setFont(juce::Font(juce::FontOptions(14.5f, juce::Font::bold)));
-    g.drawText("Arab-Tune", ioBar.getRight() - 120, ioBar.getY(), 90, ioBar.getHeight(), juce::Justification::centredRight);
+    g.drawText("AM Tuner V3", ioBar.getRight() - 140, ioBar.getY(), 110, ioBar.getHeight(), juce::Justification::centredRight);
     g.setColour(kTextMuted);
     g.setFont(juce::Font(juce::FontOptions(12.0f)));
-    g.drawText("AM Tuno Plugin Version 2.1", ioBar.getRight() - 340, ioBar.getY(), 215, ioBar.getHeight(), juce::Justification::centredRight);
+    g.drawText("Ashraf M Prd", ioBar.getRight() - 310, ioBar.getY(), 160, ioBar.getHeight(), juce::Justification::centredRight);
 
     // Main plugin frame
     auto frame = getLocalBounds().reduced(12, 8).withTrimmedTop(50);

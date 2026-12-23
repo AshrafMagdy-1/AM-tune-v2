@@ -1,4 +1,4 @@
-name: Build Arab-Tune (Windows EXE & VST3)
+name: Build AM Tuner V3 (Windows EXE & VST3)
 
 on:
   push:
@@ -21,10 +21,10 @@ jobs:
       - name: Build Release (EXE + VST3)
         run: cmake --build build --config Release --parallel
 
-      - name: Upload Arab-Tune Artifacts
+      - name: Upload AM Tuner V3 Artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: Arab-Tune-Windows-v1.7
+          name: AM-Tuner-V3-Windows
           path: |
-            build/ArabTune_artefacts/Release/Standalone/Arab-Tune.exe
-            build/ArabTune_artefacts/Release/VST3/Arab-Tune.vst3
+            build/AMTunerV3_artefacts/Release/Standalone/AM Tuner V3.exe
+            build/AMTunerV3_artefacts/Release/VST3/AM Tuner V3.vst3

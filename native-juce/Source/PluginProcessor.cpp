@@ -21,7 +21,8 @@ juce::AudioProcessorValueTreeState::ParameterLayout ArabTuneAudioProcessor::crea
     p.push_back(std::make_unique<juce::AudioParameterInt>  ("transpose",  "Transpose",  -12, 12, 0));
     p.push_back(std::make_unique<juce::AudioParameterBool> ("formant",    "Formant",    false));
     p.push_back(std::make_unique<juce::AudioParameterFloat>("throat",     "Throat",     50.0f, 150.0f, 100.0f));
-    p.push_back(std::make_unique<juce::AudioParameterInt>  ("maqam",      "Maqam",      0, 19, 0));
+    const int maxMaqam = static_cast<int>(arabtune::getBuiltinMaqamat().size()) - 1;
+    p.push_back(std::make_unique<juce::AudioParameterInt>  ("maqam",      "Maqam",      0, maxMaqam, 0));
     p.push_back(std::make_unique<juce::AudioParameterInt>  ("inputType",  "Input Type", 0, 4, 1));
     p.push_back(std::make_unique<juce::AudioParameterBool> ("lowLatency", "Low Latency", false));
     p.push_back(std::make_unique<juce::AudioParameterBool> ("bypass",     "Bypass",     false));
